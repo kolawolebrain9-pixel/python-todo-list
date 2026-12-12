@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Python To-Do List</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">✓</div>
+        <div>
+          <h1>TaskFlow</h1>
+          <p class="subtitle">Smart To-Do Manager</p>
+        </div>
+      </div>
+
+      <button id="btn-new-task" class="btn btn-primary btn-full">+ New Task <kbd>N</kbd></button>
+
+      <nav class="nav-section">
+        <h3>Views</h3>
+        <button class="nav-item active" data-status="all">
+          <span>All Tasks</span>
+          <span class="badge" id="count-all">0</span>
+        </button>
+        <button class="nav-item" data-status="active">
+          <span>Active</span>
+          <span class="badge" id="count-active">0</span>
+        </button>
+        <button class="nav-item" data-status="today">
+          <span>Due Today</span>
+          <span class="badge badge-info" id="count-today">0</span>
+        </button>
+        <button class="nav-item" data-status="overdue">
+          <span>Overdue</span>
+          <span class="badge badge-danger" id="count-overdue">0</span>
+        </button>
+        <button class="nav-item" data-status="recurring">
+          <span>Recurring</span>
+          <span class="badge" id="count-recurring">0</span>
+        </button>
+        <button class="nav-item" data-status="completed">
+          <span>Completed</span>
+          <span class="badge badge-success" id="count-completed">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-section">
+        <div class="section-header">
+          <h3>Categories</h3>
+          <button id="btn-add-category" class="icon-btn" title="Add category">+</button>
+        </div>
+        <div id="category-list" class="category-list"></div>
+      </div>
+
+      <div class="nav-section">
+        <h3>Tags</h3>
+        <div id="tag-cloud" class="tag-cloud">
+          <span class="muted">No tags yet</span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="progress-card">
+          <div class="progress-header">
+            <span>Completion</span>
+            <strong id="completion-rate">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="completion-bar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="footer-actions">
+          <button id="btn-export" class="btn btn-ghost btn-sm" title="Export JSON">Export</button>
+          <label class="btn btn-ghost btn-sm" title="Import JSON">
+            Import
+            <input type="file" id="input-import" accept="application/json" hidden />
+          </label>
+          <button id="btn-theme" class="btn btn-ghost btn-sm" title="Toggle Theme">☀️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Reminder Banner Container -->
+      <div id="reminder-banners" class="reminder-banners"></div>
+
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Search tasks, notes, categories, or tags... (Press /)"
+            autocomplete="off"
+          />
+        </div>
+        <div class="toolbar-controls">
+          <select id="filter-priority" title="Filter by priority">
+            <option value="">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+
+          <select id="sort-select" title="Sort tasks">
+            <option value="smart">Sort: Smart</option>
+            <option value="due_date">Sort: Due Date</option>
+            <option value="priority">Sort: Priority</option>
+            <option value="created">Sort: Newest</option>
+            <option value="title">Sort: Title (A–Z)</option>
+          </select>
+
+          <button id="btn-notify-perm" class="btn btn-ghost btn-sm" title="Enable desktop reminder alerts">
+            🔔 Alerts
+          </button>
+          <button id="btn-clear-completed" class="btn btn-ghost btn-sm">Clear Done</button>
+        </div>
+      </header>
+
+      <!-- Active Filter Chips -->
+      <div id="active-filters" class="active-filters hidden"></div>
+
+      <!-- Quick Add Bar -->
+      <form id="quick-add-form" class="quick-add">
+        <input
+          type="text"
+          id="quick-title"
+          placeholder="Quick add a task (press Enter)..."
+          required
+        />
+        <select id="quick-priority" title="Priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+        <input type="datetime-local" id="quick-due" title="Due date & time" />
+        <button type="submit" class="btn btn-primary">Add</button>
+      </form>
+
+      <!-- Task List -->
+      <section id="task-list" class="task-list" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Task Modal (Create / Edit) -->
+  <div id="task-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">New Task</h2>
+        <button id="btn-close-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <input type="hidden" id="task-id" />
+
+        <div class="form-group">
+          <label for="task-title">Title *</label>
+          <input type="text" id="task-title" placeholder="What needs to get done?" required />
+        </div>
+
+        <div class="form-group">
+          <label for="task-desc">Notes / Description</label>
+          <textarea id="task-desc" rows="3" placeholder="Optional details, links, or notes..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-category">Category</label>
+            <select id="task-category"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="task-recurrence">Recurrence</label>
+            <select id="task-recurrence">
+              <option value="none">One-time</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-due">Due Date & Time</label>
+            <input type="datetime-local" id="task-due" />
+          </div>
+
+          <div class="form-group">
+            <label for="task-reminder">Reminder Alert</label>
+            <input type="datetime-local" id="task-reminder" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="task-tags">Tags (comma separated)</label>
+          <input type="text" id="task-tags" placeholder="e.g. python, backend, sprint" />
+        </div>
+
+        <div class="form-group" id="modal-subtasks-wrap">
+          <label for="task-initial-subtasks">Initial Subtasks (one per line)</label>
+          <textarea id="task-initial-subtasks" rows="2" placeholder="Step 1&#10;Step 2"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Category Modal -->
+  <div id="category-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>New Category</h2>
+        <button id="btn-close-cat-modal" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <form id="category-form" class="modal-body">
+        <div class="form-group">
+          <label for="cat-name">Category Name</label>
+          <input type="text" id="cat-name" placeholder="e.g. Finance, Errands" required />
+        </div>
+        <div class="form-group">
+          <label for="cat-color">Color</label>
+          <input type="color" id="cat-color" value="#8b5cf6" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-cat" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

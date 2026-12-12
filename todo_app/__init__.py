@@ -1,0 +1,3 @@
+"""Python To-Do List Web Application."""
+
+__version__ = "1.0.0"
