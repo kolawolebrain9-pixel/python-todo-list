@@ -1,183 +1,164 @@
-"""Unit and HTTP API integration tests for python-todo-list."""
+"""Pytest unit and FastAPI integration tests for Paperline (python-todo-list)."""
 
 from __future__ import annotations
 
-import json
-import tempfile
-import threading
-import unittest
+import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
+from fastapi.testclient import TestClient
+
+from todo_app.api import create_app
 from todo_app.database import TodoDatabase
-from todo_app.server import create_server
+from todo_app.nlp import parse_quick_input
 
 
-class TestTodoDatabase(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.db_path = Path(self.tmp.name) / "test.db"
-        self.db = TodoDatabase(self.db_path)
+def test_nlp_quick_input_variants() -> None:
+    ref = datetime(2026, 12, 17, 10, 0)  # Thursday
 
-    def tearDown(self) -> None:
-        self.tmp.cleanup()
+    r1 = parse_quick_input("Pay rent tomorrow 5pm !high #finance #home every month", now=ref)
+    assert r1["title"] == "Pay rent"
+    assert r1["due_date"] == "2026-12-18T17:00"
+    assert r1["priority"] == "high"
+    assert r1["tags"] == ["finance", "home"]
+    assert r1["recurrence"] == "monthly"
 
-    def test_crud_and_subtasks(self) -> None:
-        task = self.db.create_task(
-            {
-                "title": "Build portfolio",
-                "description": "Finish all 8 projects",
-                "priority": "high",
-                "category": "Work",
-                "tags": "#Python, web, python",
-                "subtasks": ["Design schema", "Write tests"],
-            }
-        )
-        self.assertEqual(task["title"], "Build portfolio")
-        self.assertEqual(task["tags"], ["python", "web"])
-        self.assertEqual(len(task["subtasks"]), 2)
+    r2 = parse_quick_input("Call dentist today 2:30pm p1 @Health", now=ref)
+    assert r2["title"] == "Call dentist"
+    assert r2["due_date"] == "2026-12-17T14:30"
+    assert r2["priority"] == "urgent"
+    assert r2["category"] == "Health"
 
-        sub_id = task["subtasks"][0]["id"]
-        toggled_sub = self.db.toggle_subtask(sub_id)
-        self.assertIsNotNone(toggled_sub)
-        self.assertTrue(toggled_sub["completed"])
+    r3 = parse_quick_input("Weekly team sync next monday 09:00 weekly", now=ref)
+    assert r3["title"] == "Weekly team sync"
+    assert r3["due_date"] == "2026-12-21T09:00"
+    assert r3["recurrence"] == "weekly"
 
-        updated = self.db.update_task(task["id"], {"priority": "urgent"})
-        self.assertIsNotNone(updated)
-        self.assertEqual(updated["priority"], "urgent")
+    r4 = parse_quick_input("Renew passport in 3 days !low", now=ref)
+    assert r4["title"] == "Renew passport"
+    assert r4["due_date"] == "2026-12-20T17:00"
+    assert r4["priority"] == "low"
 
-        self.assertTrue(self.db.delete_task(task["id"]))
-        self.assertIsNone(self.db.get_task(task["id"]))
+    r5 = parse_quick_input("Ship release Dec 25 9:15am", now=ref)
+    assert r5["title"] == "Ship release"
+    assert r5["due_date"] == "2026-12-25T09:15"
 
-    def test_recurring_task_creates_next_occurrence(self) -> None:
-        due = "2026-12-12T09:00"
-        task = self.db.create_task(
-            {
-                "title": "Daily standup",
-                "due_date": due,
-                "reminder_at": "2026-12-12T08:50",
-                "recurrence": "daily",
-                "subtasks": ["Share yesterday", "Share today"],
-            }
-        )
-        # Complete first subtask on original
-        self.db.toggle_subtask(task["subtasks"][0]["id"])
+    r6 = parse_quick_input("Evening stretch daily", now=ref)
+    assert r6["due_date"] == "2026-12-17T18:00"
+    assert r6["recurrence"] == "daily"
 
-        result = self.db.toggle_task(task["id"])
-        self.assertIsNotNone(result)
-        self.assertTrue(result["task"]["completed"])
-        nxt = result["next_occurrence"]
-        self.assertIsNotNone(nxt)
-        self.assertFalse(nxt["completed"])
-        self.assertEqual(nxt["due_date"], "2026-12-13T09:00")
-        self.assertEqual(nxt["reminder_at"], "2026-12-13T08:50")
-        self.assertEqual(nxt["recurrence"], "daily")
-        # Subtasks reset on next occurrence
-        self.assertTrue(all(not s["completed"] for s in nxt["subtasks"]))
-
-    def test_search_filters_reminders_and_backup(self) -> None:
-        past = (datetime.now() - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M")
-        t1 = self.db.create_task(
-            {
-                "title": "Pay electricity bill",
-                "priority": "urgent",
-                "category": "Finance",
-                "tags": ["bills", "home"],
-                "due_date": past,
-                "reminder_at": past,
-            }
-        )
-        self.db.create_task({"title": "Read a book", "priority": "low", "tags": ["relax"]})
-
-        overdue = self.db.list_tasks(status="overdue")
-        self.assertEqual(len(overdue), 1)
-        self.assertEqual(overdue[0]["id"], t1["id"])
-
-        by_tag = self.db.list_tasks(tag="bills")
-        self.assertEqual(len(by_tag), 1)
-
-        due_rems = self.db.due_reminders()
-        self.assertEqual(len(due_rems), 1)
-        self.db.snooze_reminder(t1["id"], minutes=30)
-        self.assertEqual(len(self.db.due_reminders()), 0)
-
-        exported = self.db.export_data()
-        db2 = TodoDatabase(Path(self.tmp.name) / "restored.db")
-        summary = db2.import_data(exported)
-        self.assertEqual(summary["tasks"], 2)
+    r7 = parse_quick_input("Submit tax form 2027-01-15", now=ref)
+    assert r7["due_date"] == "2027-01-15T17:00"
 
 
-class TestTodoHTTPAPI(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.server = create_server(
-            host="127.0.0.1", port=0, db_path=Path(self.tmp.name) / "api.db"
-        )
-        self.port = self.server.server_address[1]
-        self.base = f"http://127.0.0.1:{self.port}"
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
+def test_legacy_schema_migration(tmp_path: Path) -> None:
+    db_file = tmp_path / "legacy.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.executescript(
+        """
+        CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT UNIQUE, color TEXT);
+        CREATE TABLE tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            completed INTEGER NOT NULL DEFAULT 0,
+            priority TEXT NOT NULL DEFAULT 'medium',
+            category TEXT NOT NULL DEFAULT 'General',
+            tags TEXT NOT NULL DEFAULT '[]',
+            due_date TEXT,
+            reminder_at TEXT,
+            reminder_dismissed INTEGER NOT NULL DEFAULT 0,
+            recurrence TEXT NOT NULL DEFAULT 'none',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            completed_at TEXT
+        );
+        INSERT INTO tasks (title, completed, created_at, updated_at)
+        VALUES ('Migrated task', 1, '2026-12-01T10:00:00', '2026-12-01T10:00:00');
+        """
+    )
+    conn.close()
 
-    def tearDown(self) -> None:
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(timeout=2)
-        self.tmp.cleanup()
-
-    def _request(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
-        data = json.dumps(body).encode("utf-8") if body is not None else None
-        req = Request(
-            f"{self.base}{path}",
-            data=data,
-            method=method,
-            headers={"Content-Type": "application/json"} if data else {},
-        )
-        with urlopen(req) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
-
-    def test_full_http_lifecycle(self) -> None:
-        # Static UI loads
-        with urlopen(f"{self.base}/") as resp:
-            self.assertEqual(resp.status, 200)
-            self.assertIn("TaskFlow", resp.read().decode("utf-8"))
-
-        # Create task
-        status, created = self._request(
-            "POST",
-            "/api/tasks",
-            {"title": "Ship To-Do App", "priority": "high", "tags": ["launch"]},
-        )
-        self.assertEqual(status, 201)
-        tid = created["id"]
-
-        # Add subtask
-        status, sub = self._request("POST", f"/api/tasks/{tid}/subtasks", {"title": "Push repo"})
-        self.assertEqual(status, 201)
-        self.assertEqual(sub["title"], "Push repo")
-
-        # Stats
-        status, stats = self._request("GET", "/api/stats")
-        self.assertEqual(status, 200)
-        self.assertEqual(stats["total"], 1)
-        self.assertEqual(stats["active"], 1)
-
-        # Toggle complete
-        status, toggled = self._request("POST", f"/api/tasks/{tid}/toggle")
-        self.assertEqual(status, 200)
-        self.assertTrue(toggled["task"]["completed"])
-
-        # Clear completed
-        status, cleared = self._request("POST", "/api/tasks/clear-completed")
-        self.assertEqual(status, 200)
-        self.assertEqual(cleared["deleted"], 1)
-
-        # 404 check
-        with self.assertRaises(HTTPError) as ctx:
-            self._request("GET", f"/api/tasks/{tid}")
-        self.assertEqual(ctx.exception.code, 404)
+    db = TodoDatabase(db_file)
+    tasks = db.list_tasks(status="all")
+    assert len(tasks) == 1
+    assert tasks[0]["status"] == "done"
+    assert tasks[0]["position"] == 100.0
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_fastapi_full_workflow(tmp_path: Path) -> None:
+    app = create_app(db_path=tmp_path / "api.db")
+    client = TestClient(app)
+
+    # Static UI & OpenAPI docs
+    assert client.get("/").status_code == 200
+    assert "Paperline" in client.get("/").text
+    assert client.get("/openapi.json").status_code == 200
+
+    # Quick natural-language capture
+    q_res = client.post(
+        "/api/tasks/quick",
+        json={"text": "Review PR tomorrow 4pm !high #engineering @Work"},
+    )
+    assert q_res.status_code == 201
+    created = q_res.json()["task"]
+    tid = created["id"]
+    assert created["title"] == "Review PR"
+    assert created["priority"] == "high"
+    assert created["category"] == "Work"
+    assert created["tags"] == ["engineering"]
+
+    # Subtasks
+    sub = client.post(f"/api/tasks/{tid}/subtasks", json={"title": "Check unit tests"})
+    assert sub.status_code == 201
+    sid = sub.json()["id"]
+    assert client.post(f"/api/subtasks/{sid}/toggle").json()["completed"] is True
+
+    # Kanban reorder & status update
+    reord = client.post(
+        "/api/tasks/reorder",
+        json={"items": [{"id": tid, "position": 50.0, "status": "in_progress"}]},
+    )
+    assert reord.status_code == 200
+    fetched = client.get(f"/api/tasks/{tid}").json()
+    assert fetched["status"] == "in_progress"
+    assert fetched["completed"] is False
+
+    # Soft delete + Undo restore
+    assert client.delete(f"/api/tasks/{tid}").status_code == 200
+    assert client.get(f"/api/tasks/{tid}").status_code == 404
+    restored = client.post(f"/api/tasks/{tid}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["task"]["title"] == "Review PR"
+
+    # Recurring task completion spawns next occurrence
+    rec = client.post(
+        "/api/tasks",
+        json={
+            "title": "Standup",
+            "due_date": "2026-12-17T09:00",
+            "recurrence": "daily",
+            "subtasks": ["Prep notes"],
+        },
+    ).json()
+    toggled = client.post(f"/api/tasks/{rec['id']}/toggle").json()
+    assert toggled["task"]["completed"] is True
+    assert toggled["task"]["status"] == "done"
+    nxt = toggled["next_occurrence"]
+    assert nxt is not None
+    assert nxt["due_date"] == "2026-12-18T09:00"
+    assert nxt["subtasks"][0]["completed"] is False
+
+    # Demo seed + reminders + export/import
+    seeded = client.post("/api/demo-seed")
+    assert seeded.status_code == 201
+    assert seeded.json()["created"] == 5
+
+    past = (datetime.now() - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+    rem_task = client.post("/api/tasks", json={"title": "Alert me", "reminder_at": past}).json()
+    assert len(client.get("/api/reminders/due").json()["reminders"]) == 1
+    client.post(f"/api/tasks/{rem_task['id']}/reminder/snooze", json={"minutes": 30})
+    assert len(client.get("/api/reminders/due").json()["reminders"]) == 0
+
+    exported = client.get("/api/export").json()
+    assert len(exported["tasks"]) >= 7

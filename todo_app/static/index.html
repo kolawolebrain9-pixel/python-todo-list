@@ -1,259 +1,311 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TaskFlow — Python To-Do List</title>
+  <title>Paperline — Calm Task &amp; Day Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Sidebar -->
-    <aside class="sidebar">
+  <div class="app-shell" id="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-icon">✓</div>
-        <div>
-          <h1>TaskFlow</h1>
-          <p class="subtitle">Smart To-Do Manager</p>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7" />
+          </svg>
         </div>
+        <div>
+          <span class="brand-name">Paperline</span>
+          <span class="brand-sub">Daily Task Studio</span>
+        </div>
+        <button id="btn-theme" class="icon-btn ml-auto" title="Switch color theme" aria-label="Toggle theme"></button>
       </div>
 
-      <button id="btn-new-task" class="btn btn-primary btn-full">+ New Task <kbd>N</kbd></button>
+      <button id="btn-cmd-palette" class="cmd-trigger" type="button">
+        <span class="cmd-trigger-left">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Search or jump…</span>
+        </span>
+        <kbd>Ctrl K</kbd>
+      </button>
 
-      <nav class="nav-section">
-        <h3>Views</h3>
-        <button class="nav-item active" data-status="all">
-          <span>All Tasks</span>
-          <span class="badge" id="count-all">0</span>
+      <nav class="nav-group" aria-label="Views">
+        <button class="nav-item active" data-view="today">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>Today</span>
+          </span>
+          <span class="nav-count" id="count-today">0</span>
         </button>
-        <button class="nav-item" data-status="active">
-          <span>Active</span>
-          <span class="badge" id="count-active">0</span>
+        <button class="nav-item" data-view="inbox">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span>Inbox</span>
+          </span>
+          <span class="nav-count" id="count-inbox">0</span>
         </button>
-        <button class="nav-item" data-status="today">
-          <span>Due Today</span>
-          <span class="badge badge-info" id="count-today">0</span>
+        <button class="nav-item" data-view="upcoming">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Upcoming</span>
+          </span>
+          <span class="nav-count" id="count-upcoming">0</span>
         </button>
-        <button class="nav-item" data-status="overdue">
-          <span>Overdue</span>
-          <span class="badge badge-danger" id="count-overdue">0</span>
+        <button class="nav-item" data-view="board">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+            <span>Board</span>
+          </span>
+          <span class="nav-count" id="count-active">0</span>
         </button>
-        <button class="nav-item" data-status="recurring">
-          <span>Recurring</span>
-          <span class="badge" id="count-recurring">0</span>
+        <button class="nav-item" data-view="all">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>All Tasks</span>
+          </span>
+          <span class="nav-count" id="count-all">0</span>
         </button>
-        <button class="nav-item" data-status="completed">
-          <span>Completed</span>
-          <span class="badge badge-success" id="count-completed">0</span>
+        <button class="nav-item" data-view="logbook">
+          <span class="nav-left">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>Logbook</span>
+          </span>
+          <span class="nav-count" id="count-completed">0</span>
         </button>
       </nav>
 
-      <div class="nav-section">
-        <div class="section-header">
-          <h3>Categories</h3>
-          <button id="btn-add-category" class="icon-btn" title="Add category">+</button>
+      <div class="nav-group">
+        <div class="group-header">
+          <span>Lists</span>
+          <button id="btn-toggle-cat-pop" class="icon-btn" title="New list" aria-label="New list">
+            <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
         </div>
+
+        <!-- Inline New Category Popover (no prompt()) -->
+        <form id="cat-popover" class="cat-popover hidden">
+          <input type="text" id="new-cat-name" placeholder="List name (e.g. Finance)" maxlength="40" required />
+          <div class="swatch-row" id="swatch-row">
+            <button type="button" class="swatch active" data-color="#D94E2A" style="background:#D94E2A"></button>
+            <button type="button" class="swatch" data-color="#2F6F4E" style="background:#2F6F4E"></button>
+            <button type="button" class="swatch" data-color="#B45309" style="background:#B45309"></button>
+            <button type="button" class="swatch" data-color="#9F1239" style="background:#9F1239"></button>
+            <button type="button" class="swatch" data-color="#57534E" style="background:#57534E"></button>
+          </div>
+          <div class="popover-actions">
+            <button type="button" id="btn-cancel-cat" class="btn btn-ghost btn-xs">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-xs">Create</button>
+          </div>
+        </form>
+
         <div id="category-list" class="category-list"></div>
       </div>
 
-      <div class="nav-section">
-        <h3>Tags</h3>
-        <div id="tag-cloud" class="tag-cloud">
-          <span class="muted">No tags yet</span>
-        </div>
+      <div class="nav-group hidden" id="tag-section">
+        <div class="group-header"><span>Tags</span></div>
+        <div id="tag-cloud" class="tag-cloud"></div>
       </div>
 
       <div class="sidebar-footer">
-        <div class="progress-card">
-          <div class="progress-header">
-            <span>Completion</span>
-            <strong id="completion-rate">0%</strong>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="completion-bar" style="width: 0%"></div>
+        <div class="focus-card">
+          <svg class="focus-ring" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="ring-track" cx="22" cy="22" r="18" />
+            <circle class="ring-progress" id="focus-ring-bar" cx="22" cy="22" r="18" />
+          </svg>
+          <div class="focus-copy">
+            <strong id="focus-rate">0%</strong>
+            <span id="focus-sub">Today's focus</span>
           </div>
         </div>
-        <div class="footer-actions">
-          <button id="btn-export" class="btn btn-ghost btn-sm" title="Export JSON">Export</button>
-          <label class="btn btn-ghost btn-sm" title="Import JSON">
+        <div class="footer-links">
+          <button id="btn-export" class="text-btn" type="button">Export JSON</button>
+          <label class="text-btn">
             Import
             <input type="file" id="input-import" accept="application/json" hidden />
           </label>
-          <button id="btn-theme" class="btn btn-ghost btn-sm" title="Toggle Theme">☀️</button>
+          <a class="text-btn" href="/docs" target="_blank" rel="noopener">API</a>
         </div>
       </div>
     </aside>
 
     <!-- Main Workspace -->
-    <main class="main">
-      <!-- Reminder Banner Container -->
+    <main class="workspace">
       <div id="reminder-banners" class="reminder-banners"></div>
 
-      <!-- Top Bar -->
-      <header class="topbar">
-        <div class="search-wrap">
-          <input
-            type="search"
-            id="search-input"
-            placeholder="Search tasks, notes, categories, or tags... (Press /)"
-            autocomplete="off"
-          />
+      <header class="view-header">
+        <div class="view-title-wrap">
+          <button id="btn-mobile-menu" class="icon-btn mobile-only" aria-label="Menu">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="editorial-title" id="view-title">Today</h1>
+            <p class="view-subtitle" id="view-subtitle"></p>
+          </div>
         </div>
-        <div class="toolbar-controls">
-          <select id="filter-priority" title="Filter by priority">
-            <option value="">All Priorities</option>
+
+        <div class="view-controls">
+          <div class="search-pill">
+            <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="search-input" placeholder="Filter tasks…" autocomplete="off" />
+          </div>
+          <select id="filter-priority" aria-label="Filter by priority">
+            <option value="">All priorities</option>
             <option value="urgent">Urgent</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
           </select>
-
-          <select id="sort-select" title="Sort tasks">
-            <option value="smart">Sort: Smart</option>
-            <option value="due_date">Sort: Due Date</option>
-            <option value="priority">Sort: Priority</option>
-            <option value="created">Sort: Newest</option>
-            <option value="title">Sort: Title (A–Z)</option>
+          <select id="sort-select" aria-label="Sort tasks">
+            <option value="manual">Manual order</option>
+            <option value="smart">Smart priority</option>
+            <option value="due_date">Due date</option>
+            <option value="created">Newest first</option>
+            <option value="title">A–Z</option>
           </select>
-
-          <button id="btn-notify-perm" class="btn btn-ghost btn-sm" title="Enable desktop reminder alerts">
-            🔔 Alerts
-          </button>
-          <button id="btn-clear-completed" class="btn btn-ghost btn-sm">Clear Done</button>
+          <button id="btn-clear-completed" class="btn btn-ghost btn-sm hidden">Clear done</button>
         </div>
       </header>
 
-      <!-- Active Filter Chips -->
       <div id="active-filters" class="active-filters hidden"></div>
 
-      <!-- Quick Add Bar -->
-      <form id="quick-add-form" class="quick-add">
-        <input
-          type="text"
-          id="quick-title"
-          placeholder="Quick add a task (press Enter)..."
-          required
-        />
-        <select id="quick-priority" title="Priority">
-          <option value="low">Low</option>
-          <option value="medium" selected>Medium</option>
-          <option value="high">High</option>
-          <option value="urgent">Urgent</option>
-        </select>
-        <input type="datetime-local" id="quick-due" title="Due date & time" />
-        <button type="submit" class="btn btn-primary">Add</button>
-      </form>
+      <!-- Smart Natural-Language Capture -->
+      <section class="capture-card" aria-label="Quick add task">
+        <form id="quick-form" class="capture-form">
+          <div class="capture-row">
+            <span class="capture-plus" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </span>
+            <input
+              type="text"
+              id="quick-input"
+              placeholder='Add a task naturally — e.g. "Pay rent tomorrow 5pm !high #finance"'
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Add task</button>
+          </div>
+          <div class="capture-meta">
+            <div id="parse-preview" class="parse-preview">
+              <span class="hint-text">Tip: try <code>today</code>, <code>tomorrow 4pm</code>, <code>!high</code>, <code>#tag</code>, <code>@Work</code>, <code>every week</code></span>
+            </div>
+            <div class="quick-inserts">
+              <button type="button" class="chip-btn" data-insert="today">Today</button>
+              <button type="button" class="chip-btn" data-insert="tomorrow">Tomorrow</button>
+              <button type="button" class="chip-btn" data-insert="!high">High priority</button>
+            </div>
+          </div>
+        </form>
+      </section>
 
-      <!-- Task List -->
-      <section id="task-list" class="task-list" aria-live="polite"></section>
+      <!-- Task Container (List / Upcoming Groups / Kanban Board) -->
+      <section id="content-area" class="content-area" aria-live="polite"></section>
     </main>
-  </div>
 
-  <!-- Task Modal (Create / Edit) -->
-  <div id="task-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop"></div>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="modal-title">New Task</h2>
-        <button id="btn-close-modal" class="icon-btn" aria-label="Close">✕</button>
+    <!-- Right Slide-Over Task Inspector -->
+    <aside id="inspector" class="inspector hidden" aria-label="Task details">
+      <div class="inspector-head">
+        <button id="insp-toggle" class="check-circle" type="button" aria-label="Toggle completion"></button>
+        <select id="insp-status" class="status-pill" aria-label="Workflow status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+        <div class="ml-auto flex-row">
+          <button id="insp-delete" class="icon-btn danger-hover" title="Delete task" aria-label="Delete task">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+          <button id="insp-close" class="icon-btn" title="Close panel" aria-label="Close panel">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
-      <form id="task-form" class="modal-body">
-        <input type="hidden" id="task-id" />
 
-        <div class="form-group">
-          <label for="task-title">Title *</label>
-          <input type="text" id="task-title" placeholder="What needs to get done?" required />
+      <div class="inspector-body">
+        <input type="text" id="insp-title" class="insp-title-input" placeholder="Task title" />
+        <textarea id="insp-desc" class="insp-notes" rows="4" placeholder="Add notes, links, or context…"></textarea>
+
+        <div class="insp-section">
+          <div class="insp-label">Checklist</div>
+          <div id="insp-subtasks" class="insp-subtasks"></div>
+          <form id="insp-sub-form" class="insp-sub-add">
+            <input type="text" id="insp-sub-input" placeholder="Add a step…" />
+            <button type="submit" class="btn btn-ghost btn-xs">Add</button>
+          </form>
         </div>
 
-        <div class="form-group">
-          <label for="task-desc">Notes / Description</label>
-          <textarea id="task-desc" rows="3" placeholder="Optional details, links, or notes..."></textarea>
-        </div>
+        <div class="insp-grid">
+          <div class="insp-field">
+            <label for="insp-due">Due date</label>
+            <div class="due-presets">
+              <button type="button" class="chip-btn" data-due-preset="today">Today</button>
+              <button type="button" class="chip-btn" data-due-preset="tomorrow">Tomorrow</button>
+              <button type="button" class="chip-btn" data-due-preset="nextweek">Next week</button>
+              <button type="button" class="chip-btn" data-due-preset="clear">None</button>
+            </div>
+            <input type="datetime-local" id="insp-due" />
+          </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="task-priority">Priority</label>
-            <select id="task-priority">
+          <div class="insp-field">
+            <label for="insp-reminder">Reminder</label>
+            <input type="datetime-local" id="insp-reminder" />
+          </div>
+
+          <div class="insp-field">
+            <label for="insp-priority">Priority</label>
+            <select id="insp-priority">
               <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
+              <option value="medium">Medium</option>
               <option value="high">High</option>
               <option value="urgent">Urgent</option>
             </select>
           </div>
 
-          <div class="form-group">
-            <label for="task-category">Category</label>
-            <select id="task-category"></select>
+          <div class="insp-field">
+            <label for="insp-category">List</label>
+            <select id="insp-category"></select>
           </div>
 
-          <div class="form-group">
-            <label for="task-recurrence">Recurrence</label>
-            <select id="task-recurrence">
-              <option value="none">One-time</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
+          <div class="insp-field">
+            <label for="insp-recurrence">Repeat</label>
+            <select id="insp-recurrence">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
             </select>
           </div>
-        </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="task-due">Due Date & Time</label>
-            <input type="datetime-local" id="task-due" />
-          </div>
-
-          <div class="form-group">
-            <label for="task-reminder">Reminder Alert</label>
-            <input type="datetime-local" id="task-reminder" />
+          <div class="insp-field">
+            <label for="insp-tags">Tags (comma separated)</label>
+            <input type="text" id="insp-tags" placeholder="work, finance" />
           </div>
         </div>
-
-        <div class="form-group">
-          <label for="task-tags">Tags (comma separated)</label>
-          <input type="text" id="task-tags" placeholder="e.g. python, backend, sprint" />
-        </div>
-
-        <div class="form-group" id="modal-subtasks-wrap">
-          <label for="task-initial-subtasks">Initial Subtasks (one per line)</label>
-          <textarea id="task-initial-subtasks" rows="2" placeholder="Step 1&#10;Step 2"></textarea>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="btn-cancel-modal" class="btn btn-ghost">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Task</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add Category Modal -->
-  <div id="category-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop"></div>
-    <div class="modal-card modal-sm">
-      <div class="modal-header">
-        <h2>New Category</h2>
-        <button id="btn-close-cat-modal" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <form id="category-form" class="modal-body">
-        <div class="form-group">
-          <label for="cat-name">Category Name</label>
-          <input type="text" id="cat-name" placeholder="e.g. Finance, Errands" required />
-        </div>
-        <div class="form-group">
-          <label for="cat-color">Color</label>
-          <input type="color" id="cat-color" value="#8b5cf6" />
-        </div>
-        <div class="modal-footer">
-          <button type="button" id="btn-cancel-cat" class="btn btn-ghost">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create</button>
-        </div>
-      </form>
+    </aside>
+  </div>
+
+  <!-- Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmd-modal" class="cmd-modal hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-backdrop" id="cmd-backdrop"></div>
+    <div class="cmd-dialog">
+      <div class="cmd-input-wrap">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="cmd-input" placeholder="Type a command or search tasks…" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast hidden"></div>
+  <!-- Undo / Feedback Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" class="toast-undo hidden" type="button">Undo</button>
+  </div>
 
   <script src="/app.js"></script>
 </body>
